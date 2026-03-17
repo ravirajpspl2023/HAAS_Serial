@@ -7,6 +7,7 @@ import threading
 from typing import Optional, Callable
 import serial
 import serial.tools.list_ports
+import re
 
 from src import config, logger as log_module
 
@@ -157,6 +158,7 @@ class MNETSerialReader:
             if raw.endswith(">"):
                 raw = raw[:-1].strip()
 
+            raw = re.sub(r'[\x00-\x1f\x7f]', '', raw).strip()
             log.debug(f"CMD {command!r} → {raw!r}")
             return raw if raw else None
 
