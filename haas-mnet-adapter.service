@@ -1,0 +1,39 @@
+[Unit]
+Description=Haas MNET Serial Adapter (Raspberry Pi)
+Documentation=https://github.com/your-org/haas-mnet-adapter
+After=network.target redis.service
+Wants=redis.service
+
+[Service]
+# ── Run as dedicated user (created by install.sh) ──────────
+User=haas
+Group=haas
+
+# ── Working directory & entry point ────────────────────────
+WorkingDirectory=/opt/haas-mnet-adapter
+ExecStart=/opt/haas-mnet-adapter/venv/bin/python -m src.main
+
+# ── Environment ─────────────────────────────────────────────
+Environment="HAAS_CONFIG=/opt/haas-mnet-adapter/config/config.yaml"
+Environment="PYTHONUNBUFFERED=1"
+
+# ── Auto-restart policy ──────────────────────────────────────
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+# ── Process management ───────────────────────────────────────
+KillMode=process
+TimeoutStopSec=10
+
+# ── Output to journald (accessible via journalctl) ───────────
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=haas-mnet
+
+# ── Serial port access ───────────────────────────────────────
+# User 'haas' must be in 'dialout' group (done by install.sh)
+
+[Install]
+WantedBy=multi-user.target

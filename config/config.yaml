@@ -1,0 +1,91 @@
+# ============================================================
+#  Haas MNET Serial Adapter – Configuration
+#  Raspberry Pi 4 + DB25→DB9→USB Serial
+# ============================================================
+
+machine:
+  id: haas_vf2          # Unique machine identifier
+  name: "Haas VF-2"     # Human-readable name
+  model: "VF-2"
+
+# --- Serial Port (DB25 → DB9 → USB) -------------------------
+serial:
+  port: "/dev/ttyUSB0"   # RPi: ls /dev/ttyUSB* to confirm
+  baud_rate: 115200        # Haas default; try 19200/38400 if no response
+  data_bits: 8
+  parity: "N"             # N=None, E=Even, O=Odd
+  stop_bits: 1
+  timeout: 2.0            # seconds per read
+  reconnect_delay: 5      # seconds before retry on disconnect
+  max_retries: 0          # 0 = retry forever
+
+# --- MNET Polling -------------------------------------------
+polling:
+  interval_ms: 1000       # How often to poll Q-commands (milliseconds)
+  commands:               # List of Q-commands to send
+    - "Q100"              # Current program number
+    - "Q101"              # Execution status
+    - "Q104"              # Machine mode (MDI/AUTO/JOG/MEM)
+    - "Q200"              # Current tool number
+    - "Q300"              # Parts count (total)
+    - "Q301"              # Parts count (today)
+    - "Q303"              # Estimated time remaining
+    - "Q304"              # Program execution time
+    - "Q500"              # Three-in-one: status + parts + tool
+
+# --- Redis Message Queue ------------------------------------
+redis:
+  host: "localhost"       # Redis server (localhost on RPi)
+  port: 6379
+  db: 0
+  password: null          # Set if Redis has auth
+  stream_key: "haas:mnet:stream"
+  retention_ms: 604800000   # 1 hour retention (milliseconds)
+                          # 86400000 = 24 hours
+                          # 604800000 = 7 days
+  max_stream_length: 50000  # Max entries in stream (trim older)
+  reconnect_delay: 5
+
+# --- SHDR TCP Server (Ladder99 / MTConnect Agent) -----------
+shdr:
+  enabled: false
+  host: "0.0.0.0"         # Listen on all interfaces
+  port: 7878              # Standard MTConnect adapter port
+  heartbeat_interval: 10  # seconds (send |PONG| to keep alive)
+  # SHDR format: 2024-01-01T12:00:00.000Z|dataItemId|value
+
+# --- Logging ------------------------------------------------
+logging:
+  level: "INFO"           # DEBUG / INFO / WARNING / ERROR
+  log_dir: "/var/log/haas-mnet-adapter"
+  max_file_size_mb: 10
+  backup_count: 5         # Number of rotated log files to keep
+  console: true           # Also print to stdout
+
+# --- MQTT Publisher (Ladder99 format) -----------------------
+mqtt:
+  enabled: false
+  host: "localhost"         # MQTT broker IP (e.g. your server IP)
+  port: 1883                # Default MQTT port (8883 for TLS)
+  username: null            # Set if broker needs auth
+  password: null
+  tls: false                # Set true for TLS/SSL
+  qos: 1                    # 0=at-most-once, 1=at-least-once, 2=exactly-once
+  keepalive: 60             # seconds
+  clean_session: true
+  reconnect_delay: 10       # seconds before reconnect attempt
+
+  # Offline buffer (Redis List) – when broker is unreachable
+  offline_buffer_ttl_s: 86400   # 24 hours  (messages kept in Redis)
+  # MAX_PENDING = 10000 (hardcoded in mqtt_publisher.py)
+
+  # Topics published (auto-prefixed with machine.id):
+  #   haas/<machine_id>/state
+  #   haas/<machine_id>/production
+  #   haas/<machine_id>/sweep      ← retained (LWT)
+
+# --- Systemd / Auto-restart ---------------------------------
+watchdog:
+  enabled: true
+  check_interval: 30      # seconds
+  max_stale_data_s: 60    # Alert if no new data for this long
