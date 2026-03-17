@@ -21,7 +21,7 @@ serial:
 
 # --- MNET Polling -------------------------------------------
 polling:
-  interval_ms: 1000       # How often to poll Q-commands (milliseconds)
+  interval_ms: 500       # How often to poll Q-commands (milliseconds)
   commands:               # List of Q-commands to send
     - "Q100"              # Current program number
     - "Q101"              # Execution status
