@@ -64,8 +64,8 @@ logging:
 
 # --- MQTT Publisher (Ladder99 format) -----------------------
 mqtt:
-  enabled: false
-  host: "localhost"         # MQTT broker IP (e.g. your server IP)
+  enabled: true
+  host: "34.142.230.172"         # MQTT broker IP (e.g. your server IP)
   port: 1883                # Default MQTT port (8883 for TLS)
   username: null            # Set if broker needs auth
   password: null
