@@ -153,12 +153,11 @@ class MNETSerialReader:
                         time.sleep(0.02)   # FIX 3: tighter poll (was 0.05)
 
             raw = response_bytes.decode("ascii", errors="ignore").strip()
+            raw = re.sub(r'[\x00-\x1f\x7f]', '', raw).strip()
 
             # Strip the trailing '>' prompt from the response before returning
             if raw.endswith(">"):
                 raw = raw[:-1].strip()
-
-            raw = re.sub(r'[\x00-\x1f\x7f]', '', raw).strip()
             log.debug(f"CMD {command!r} → {raw!r}")
             return raw if raw else None
 
